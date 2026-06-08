@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Metrónomo profesional con Web Audio API y lookahead scheduler. Subdivide cada beat en TA, KA, DI, MI.">
+  <title>Metrónomo — TA KA DI MI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="config-screen" class="screen active">
+    <div class="container">
+    <header class="header">
+      <h1>Metr&oacute;nomo TA KA DI MI</h1>
+      <p class="subtitle">Lookahead Scheduler &middot; SPACE / F / J</p>
+    </header>
+
+    <div class="layout-grid">
+
+      <!-- ===== LEFT COLUMN: Transport + Metronome ===== -->
+      <div class="col-left">
+
+        <!-- Transport: BPM + Slider + Play in one row -->
+        <div class="transport-row">
+          <div class="bpm-display">
+            <div class="bpm-value" id="bpm-value">100</div>
+            <div class="bpm-label">BPM</div>
+            <div class="bpm-toast" id="bpm-toast">
+              <div class="bpm-toast-label">Pr&oacute;ximo BPM</div>
+              <div class="bpm-toast-value" id="bpm-toast-value">100</div>
+            </div>
+          </div>
+          <div class="slider-container">
+            <div class="slider-header">
+              <span>85</span>
+              <span>TEMPO</span>
+              <span>115</span>
+            </div>
+            <input type="range" id="bpm-slider" min="85" max="115" value="100" step="1">
+          </div>
+          <div class="play-btn-wrapper">
+            <button class="play-btn" id="play-btn" aria-label="Play / Stop">
+              <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="icon-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step bar -->
+        <div class="step-bar" id="step-bar">
+          <div class="step-cell" data-step="ta" id="step-ta"><div class="step-fill"></div><span class="step-label">TA</span></div>
+          <div class="step-cell" data-step="ka" id="step-ka"><div class="step-fill"></div><span class="step-label">KA</span></div>
+          <div class="step-cell" data-step="di" id="step-di"><div class="step-fill"></div><span class="step-label">DI</span></div>
+          <div class="step-cell" data-step="mi" id="step-mi"><div class="step-fill"></div><span class="step-label">MI</span></div>
+        </div>
+        <div class="mute-row" id="mute-row">
+          <div class="mute-col">
+            <button class="mute-btn" data-slot="ta" title="Silenciar TA"><span class="mute-icon">&#9834;</span>TA</button>
+            <input type="range" class="vol-slider" data-slot="ta" min="0" max="3" step="0.05" value="1" title="Volumen TA">
+            <div class="sound-select-row">
+              <select class="sound-select" data-slot="ta">
+                <option value="bombo" selected>Bombo</option>
+                <option value="click">Click</option>
+                <option value="reftone">Tono</option>
+                <option value="hihat">Hi-Hat</option>
+                <option value="clave">Clave</option>
+                <option value="cowbell">Cowbell</option>
+                <option value="snare">Snare</option>
+              </select>
+              <button class="preview-btn" data-slot="ta" title="Escuchar">&#128266;</button>
+            </div>
+          </div>
+          <div class="mute-col">
+            <button class="mute-btn" data-slot="ka" title="Silenciar KA"><span class="mute-icon">&#9834;</span>KA</button>
+            <input type="range" class="vol-slider" data-slot="ka" min="0" max="3" step="0.05" value="1" title="Volumen KA">
+            <div class="sound-select-row">
+              <select class="sound-select" data-slot="ka">
+                <option value="bombo">Bombo</option>
+                <option value="click" selected>Click</option>
+                <option value="reftone">Tono</option>
+                <option value="hihat">Hi-Hat</option>
+                <option value="clave">Clave</option>
+                <option value="cowbell">Cowbell</option>
+                <option value="snare">Snare</option>
+              </select>
+              <button class="preview-btn" data-slot="ka" title="Escuchar">&#128266;</button>
+            </div>
+          </div>
+          <div class="mute-col">
+            <button class="mute-btn" data-slot="di" title="Silenciar DI"><span class="mute-icon">&#9834;</span>DI</button>
+            <input type="range" class="vol-slider" data-slot="di" min="0" max="3" step="0.05" value="1" title="Volumen DI">
+            <div class="sound-select-row">
+              <select class="sound-select" data-slot="di">
+                <option value="bombo">Bombo</option>
+                <option value="click">Click</option>
+                <option value="reftone" selected>Tono</option>
+                <option value="hihat">Hi-Hat</option>
+                <option value="clave">Clave</option>
+                <option value="cowbell">Cowbell</option>
+                <option value="snare">Snare</option>
+              </select>
+              <button class="preview-btn" data-slot="di" title="Escuchar">&#128266;</button>
+            </div>
+          </div>
+          <div class="mute-col">
+            <button class="mute-btn" data-slot="mi" title="Silenciar MI"><span class="mute-icon">&#9834;</span>MI</button>
+            <input type="range" class="vol-slider" data-slot="mi" min="0" max="3" step="0.05" value="1" title="Volumen MI">
+            <div class="sound-select-row">
+              <select class="sound-select" data-slot="mi">
+                <option value="bombo">Bombo</option>
+                <option value="click" selected>Click</option>
+                <option value="reftone">Tono</option>
+                <option value="hihat">Hi-Hat</option>
+                <option value="clave">Clave</option>
+                <option value="cowbell">Cowbell</option>
+                <option value="snare">Snare</option>
+              </select>
+              <button class="preview-btn" data-slot="mi" title="Escuchar">&#128266;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beat dots + info inline -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <div class="beat-counter" id="beat-counter">
+            <div class="beat-dot" data-beat="0"></div>
+            <div class="beat-dot" data-beat="1"></div>
+            <div class="beat-dot" data-beat="2"></div>
+            <div class="beat-dot" data-beat="3"></div>
+          </div>
+          <div class="info-strip">
+            <div class="info-item">SUBDIV <span>16th</span></div>
+            <div class="info-item">BEATS <span>4/4</span></div>
+            <div class="free-mode-badge" id="mode-badge"><span class="free-mode-dot" id="mode-badge-dot"></span><span id="mode-badge-label">LIBRE</span></div>
+          </div>
+        </div>
+
+        <div class="visualizer" id="visualizer"></div>
+
+        <!-- Mode selector -->
+        <div class="mode-selector" id="mode-selector">
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="libre" id="tab-libre">&#127922; Libre</button>
+            <button class="mode-tab" data-mode="fijo" id="tab-fijo">&#128204; Fijo</button>
+          </div>
+          <div class="mode-desc">
+            <div class="mode-desc-libre visible" id="desc-libre">
+              <strong>BPM aleatorio</strong> entre 85&ndash;115, cambia cada 4 compases. Ideal para entrenar adaptabilidad.
+            </div>
+            <div class="mode-desc-fijo" id="desc-fijo">
+              <strong>BPM fijo</strong> desde el slider. Sin cambios autom&aacute;ticos.
+            </div>
+          </div>
+        </div>
+
+        <!-- Focus selector -->
+        <div class="mode-selector" id="focus-selector" style="margin-top: 10px;">
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-focus="completo" id="tab-completo">Completo</button>
+            <button class="mode-tab" data-focus="solo_ta" id="tab-solo-ta">Solo TA</button>
+            <button class="mode-tab" data-focus="solo_di" id="tab-solo-di">Solo DI</button>
+          </div>
+          <div class="mode-desc">
+            <div class="mode-desc-libre visible" id="desc-completo">
+              <strong>Coordinación:</strong> Pie en TA (SPACE) y Manos en DI (F/J).
+            </div>
+            <div class="mode-desc-fijo" id="desc-solo-ta">
+              <strong>Practicar TA:</strong> Solo puntúa el pie (SPACE). Las manos se ignoran.
+            </div>
+            <div class="mode-desc-fijo" id="desc-solo-di">
+              <strong>Practicar DI:</strong> Solo puntúan las manos (F/J). El pie se ignora.
+            </div>
+          </div>
+        </div>
+
+        <!-- Duration selector -->
+        <div class="mode-selector" id="duration-selector" style="margin-top: 10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px;">
+            <span style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">DURACIÓN DE RONDA:</span>
+            <select id="duration-select" style="background:var(--bg-lighter); color:var(--text-main); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:2px 6px; font-family:'Inter', sans-serif; font-size:0.8rem; outline:none; cursor:pointer;">
+              <option value="inf">Infinito</option>
+              <option value="16b">16 Compases</option>
+              <option value="32b">32 Compases</option>
+              <option value="60s">1 Minuto</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dual meters -->
+        <div class="f3-meters">
+          <div class="f3-card" id="f3-card-ta">
+            <div class="f3-card-header">
+              <span class="f3-card-key"><kbd id="kbd-space">SPACE</kbd> Pie</span>
+              <span class="f3-hits-count" id="ta-hits-count">0/0</span>
+            </div>
+            <div class="f3-card-pct" id="ta-pct">0%</div>
+            <div class="f3-sublabel">objetivo: 70%+ en TA</div>
+            <div class="f3-track-wrapper">
+              <div class="f3-track"><div class="f3-fill f3-fill-ta" id="ta-fill"></div></div>
+              <div class="f3-threshold-marker" style="left:70%"></div>
+            </div>
+            <div class="f3-bar-row">
+              <div class="f3-hits-count">4 comp.</div>
+              <div class="f3-bar-dots" id="ta-bar-dots">
+                <div class="f3-dot" id="ta-dot-0"></div><div class="f3-dot" id="ta-dot-1"></div><div class="f3-dot" id="ta-dot-2"></div><div class="f3-dot" id="ta-dot-3"></div>
+              </div>
+            </div>
+          </div>
+          <div class="f3-card" id="f3-card-di">
+            <div class="f3-card-header">
+              <span class="f3-card-key"><kbd id="kbd-f">F</kbd>/<kbd id="kbd-j">J</kbd> Manos</span>
+              <span class="f3-hits-count" id="di-hits-count">0/0</span>
+            </div>
+            <div class="f3-card-pct" id="di-pct">0%</div>
+            <div class="f3-sublabel">objetivo: 60%+ en DI</div>
+            <div class="f3-track-wrapper">
+              <div class="f3-track"><div class="f3-fill f3-fill-di" id="di-fill"></div></div>
+              <div class="f3-threshold-marker" style="left:60%"></div>
+            </div>
+            <div class="f3-bar-row">
+              <div class="f3-hits-count">4 comp.</div>
+              <div class="f3-bar-dots" id="di-bar-dots">
+                <div class="f3-dot" id="di-dot-0"></div><div class="f3-dot" id="di-dot-1"></div><div class="f3-dot" id="di-dot-2"></div><div class="f3-dot" id="di-dot-3"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advance notification -->
+        <div class="advance-notif" id="advance-notif">
+          <div>
+            <div class="advance-notif-text">&#10003; &iexcl;Coordinaci&oacute;n lograda!</div>
+            <div class="advance-notif-sub">Pie 70%+ en TA &middot; Manos 60%+ en DI &middot; 4 compases</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ===== RIGHT COLUMN: Stats + Log ===== -->
+      <div class="col-right">
+
+        <!-- Session stats (only relevant when playing) -->
+        <div class="stats-panel" id="stats-panel" style="display: none;">
+          <div class="stats-header" id="stats-header">
+            <div class="stats-header-left">
+              <span class="stats-header-title">Stats de sesi&oacute;n</span>
+              <span class="stats-live-badge">LIVE</span>
+            </div>
+            <span class="stats-chevron">&#9660;</span>
+          </div>
+          <div class="stats-body" id="stats-body">
+            <div class="independence-index">
+              <div class="independence-label">&Iacute;ndice de independencia</div>
+              <div class="independence-value" id="indep-value">0%</div>
+              <div class="independence-sub">60% pie-TA + 40% manos-DI</div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label">Pie en TA</div>
+                <div class="stat-value" id="stat-ta-pct">0%</div>
+                <div class="stat-sub" id="stat-ta-count">0 / 0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Manos en DI</div>
+                <div class="stat-value" id="stat-di-pct">0%</div>
+                <div class="stat-sub" id="stat-di-count">0 / 0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Racha m&aacute;x. DI</div>
+                <div class="stat-value" id="stat-streak">0</div>
+                <div class="stat-sub">consecutivos en DI</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">BPM actuales</div>
+                <div class="stat-value" id="stat-bpm">100</div>
+                <div class="stat-sub" id="stat-bpm-sub">fijo desde slider</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Stats Panel (Lifetime) -->
+        <div class="stats-panel" id="global-stats-panel">
+          <div class="stats-header">
+            <div class="stats-header-left">
+              <span class="stats-header-title">&#128200; Progreso Hist&oacute;rico</span>
+            </div>
+          </div>
+          <div class="stats-body" style="display:block; padding-top:4px;">
+            <div class="independence-index">
+              <div class="independence-label">&Iacute;ndice Hist&oacute;rico</div>
+              <div class="independence-value" id="global-indep-value">0%</div>
+              <div class="independence-sub">Promedio de todas las sesiones</div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label">Pie en TA</div>
+                <div class="stat-value" id="global-ta-pct">0%</div>
+                <div class="stat-sub" id="global-ta-count">0 / 0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Manos en DI</div>
+                <div class="stat-value" id="global-di-pct">0%</div>
+                <div class="stat-sub" id="global-di-count">0 / 0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Mejor Racha</div>
+                <div class="stat-value" id="global-streak" style="color:var(--accent-di)">0</div>
+                <div class="stat-sub" id="global-sessions">0 sesiones</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Records Panel -->
+        <div class="records-panel" id="records-panel">
+          <div class="records-header">
+            <span class="records-title">&#127942; Top Records</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="records-filter" style="background:transparent; color:var(--text-muted); border:1px solid rgba(255,255,255,0.2); border-radius:3px; font-size:0.6rem; outline:none; cursor:pointer;">
+                <option value="all">Todos</option>
+                <option value="Completo">Completo</option>
+                <option value="Solo TA">Solo TA</option>
+                <option value="Solo DI">Solo DI</option>
+              </select>
+              <button class="clear-log-btn" id="clear-records-btn">Clear</button>
+            </div>
+          </div>
+          <div class="records-list" id="records-list">
+            <div class="records-empty" id="records-empty">Aún no hay récords. ¡Juega una sesión!</div>
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- /layout-grid -->
+    </div><!-- /container -->
+  </div><!-- /config-screen -->
+
+  <!-- ===== PLAY SCREEN ===== -->
+  <div id="play-screen" class="screen">
+    <div class="play-container">
+      <div class="play-log-panel" id="play-log-panel"></div>
+      <div class="play-header">
+        <button class="stop-btn" id="play-stop-btn">
+          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          STOP
+        </button>
+        <div class="play-duration" id="play-duration-display" style="font-size:0.9rem; color:var(--text-muted); padding-right:1rem;"></div>
+      </div>
+      
+      <div class="play-center">
+        <div class="play-bpm" id="play-bpm-display">100</div>
+        <div class="play-bpm-label">BPM</div>
+        <div class="play-score">
+          <span class="play-score-value" id="play-score-value">0</span>
+          <span class="play-score-label">PTS</span>
+        </div>
+        
+        <div class="play-step-wrapper">
+          <div class="step-bar" id="play-step-bar">
+            <div class="step-cell" data-step="ta" id="play-step-ta"><div class="step-fill"></div><span class="step-label">TA</span></div>
+            <div class="step-cell" data-step="ka" id="play-step-ka"><div class="step-fill"></div><span class="step-label">KA</span></div>
+            <div class="step-cell" data-step="di" id="play-step-di"><div class="step-fill"></div><span class="step-label">DI</span></div>
+            <div class="step-cell" data-step="mi" id="play-step-mi"><div class="step-fill"></div><span class="step-label">MI</span></div>
+          </div>
+          <div class="mute-row" id="play-mute-row">
+            <div class="mute-col">
+              <button class="mute-btn" data-slot="ta" title="Silenciar TA"><span class="mute-icon">&#9834;</span>TA</button>
+              <input type="range" class="vol-slider" data-slot="ta" min="0" max="3" step="0.05" value="1" title="Volumen TA">
+            </div>
+            <div class="mute-col">
+              <button class="mute-btn" data-slot="ka" title="Silenciar KA"><span class="mute-icon">&#9834;</span>KA</button>
+              <input type="range" class="vol-slider" data-slot="ka" min="0" max="3" step="0.05" value="1" title="Volumen KA">
+            </div>
+            <div class="mute-col">
+              <button class="mute-btn" data-slot="di" title="Silenciar DI"><span class="mute-icon">&#9834;</span>DI</button>
+              <input type="range" class="vol-slider" data-slot="di" min="0" max="3" step="0.05" value="1" title="Volumen DI">
+            </div>
+            <div class="mute-col">
+              <button class="mute-btn" data-slot="mi" title="Silenciar MI"><span class="mute-icon">&#9834;</span>MI</button>
+              <input type="range" class="vol-slider" data-slot="mi" min="0" max="3" step="0.05" value="1" title="Volumen MI">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-keys">
+        <div class="play-key" id="play-kbd-f">
+          <div class="play-key-label">F</div>
+          <div class="play-key-sub">Mano Izq</div>
+        </div>
+        <div class="play-key play-key-space" id="play-kbd-space">
+          <div class="play-key-label">SPACE</div>
+          <div class="play-key-sub">Pie</div>
+        </div>
+        <div class="play-key" id="play-kbd-j">
+          <div class="play-key-label">J</div>
+          <div class="play-key-sub">Mano Der</div>
+        </div>
+      </div>
+      
+      <div class="play-feedback-container" id="play-feedback-container"></div>
+    </div>
+  </div>
+
+  <!-- Session Summary Overlay -->
+  <div class="summary-overlay" id="summary-overlay">
+    <div class="summary-card">
+      <div class="summary-title">&#127941; Resumen de Sesión</div>
+      <div class="summary-grid" id="summary-grid">
+        <div class="summary-item">
+          <div class="summary-label">Pie en TA</div>
+          <div class="summary-value" id="sum-ta-pct">0%</div>
+          <div class="summary-sub" id="sum-ta-count">0 / 0</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Manos en DI</div>
+          <div class="summary-value" id="sum-di-pct">0%</div>
+          <div class="summary-sub" id="sum-di-count">0 / 0</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Racha máx.</div>
+          <div class="summary-value" id="sum-streak">0</div>
+          <div class="summary-sub">consecutivos en DI</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Índice Indep.</div>
+          <div class="summary-value" id="sum-indep">0%</div>
+          <div class="summary-sub">60% pie + 40% manos</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Puntuación</div>
+          <div class="summary-value" id="sum-score">0</div>
+          <div class="summary-sub">Perfect 300 · Good 200 · OK 100</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Total golpes</div>
+          <div class="summary-value" id="sum-total">0</div>
+          <div class="summary-sub">hits registrados</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Precisión media</div>
+          <div class="summary-value" id="sum-avg-offset">—</div>
+          <div class="summary-sub">ms de desvío promedio</div>
+        </div>
+      </div>
+      <button class="summary-close-btn" id="summary-close-btn">Continuar &#8594;</button>
+    </div>
+  </div>
+
+  <!-- Countdown overlay (outside container for full-screen) -->
+  <div class="countdown-overlay" id="countdown-overlay">
+    <div class="countdown-number" id="countdown-number">3</div>
+    <div class="countdown-sub">prepar&aacute;ndose&hellip;</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
